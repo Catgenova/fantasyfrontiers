@@ -37925,6 +37925,23 @@
     html += '</div>';
     return html;
   }
+  // The Field card's bonus tags: every flat crop source harvestPlot pays (Totem, waterside bank, Apiary,
+  // Trellis) plus the fence ring's grow cut, in ONE list. The Apiary's +1 has been paid since v0.0.90.0 and
+  // was never shown here, so a player with hives beside every Field read the tab as the hive doing nothing
+  // (Masdus, 2026-12-08). Any new flat source joins harvestPlot AND this list, or neither.
+  function fieldYieldTagsHtml(scope, key, x, y){
+    var totemB = totemYieldBonusAt(scope, key), waterB = waterYieldBonusAt(scope, key);
+    var apiaryB = apiaryYieldBonusAt(scope, key);
+    var shelterB = fenceShelterCutAt(scope, x, y);        // the fence ring's grow-time cut, already inside growM
+    var trellisB = trellisYieldBonusAt(scope, key);        // +1 per trellised border, capped at +4 by geometry
+    var t = '';
+    if(totemB>0) t += ' &bull; <span style="color:#c9a227;font-weight:700">+'+totemB+' totem yield</span>';
+    if(waterB>0) t += ' &bull; <span style="color:#5aa0d0;font-weight:700">+'+waterB+' waterside</span>';
+    if(apiaryB>0) t += ' &bull; <span style="color:#d9a441;font-weight:700">+'+apiaryB+' apiary</span>';
+    if(shelterB>0) t += ' &bull; <span style="color:#7fbf5a;font-weight:700">-'+Math.round(shelterB*100)+'% fenced</span>';
+    if(trellisB>0) t += ' &bull; <span style="color:#d696c4;font-weight:700">+'+trellisB+' trellis</span>';
+    return t;
+  }
   function renderFarmingTab(){
     var html = '<div class="section-intro">Farming plots now come from <b>Fields</b> you build on empty dirt tiles of your Estate (and your guild\'s) in the <b>Building</b> tab. Each Field grows crops up to its tier. Up to '+ESTATE_MAX_FIELDS+' on your Estate + '+ESTATE_MAX_FIELDS+' on the guild Estate.</div>';
     html += renderSkillProgressBar('fiberharvesting');
@@ -37950,14 +37967,11 @@
       cells.forEach(function(fc){
         var key = fc.x+','+fc.y, domId = scope+'-'+fc.x+'_'+fc.y, plot = map[key];
         var fdef = FARM_FIELD_TIERS['field_t'+fc.tier];
-        var totemB = totemYieldBonusAt(scope, key), waterB = waterYieldBonusAt(scope, key);
-        var shelterB = fenceShelterCutAt(scope, fc.x, fc.y);   // the fence ring's grow-time cut, already inside growM
-        var trellisB = trellisYieldBonusAt(scope, key);        // +1 per trellised border, capped at +4 by geometry
         // Altitude: growth-time modifier from the tile's height (z10 = baseline, z19 +50%, z1 -50%).
         var growM = fieldGrowthMult(scope, key), growPct = Math.round((growM - 1) * 100);
         var growTag = growPct === 0 ? '' : ' &bull; <span style="color:'+(growPct<0?'#7fbf5a':'#d08a3f')+';font-weight:700">'+(growPct>0?'+':'')+growPct+'% grow time (z'+(fieldGridFor(scope)[fc.x][fc.y].height|0)+')</span>';
         out += '<div class="item-card">';
-        out += '<div class="item-top"><div class="item-icon">'+(fdef?fdef.icon:'')+'</div><div><div class="item-name">'+DIGGING_NAMES[fc.tier]+' Field</div><div class="item-meta">Grows up to '+TIER_NAMES[fc.tier]+' &bull; ('+fc.x+','+fc.y+')'+growTag+(totemB>0?' &bull; <span style="color:#c9a227;font-weight:700">+'+totemB+' totem yield</span>':'')+(waterB>0?' &bull; <span style="color:#5aa0d0;font-weight:700">+'+waterB+' waterside</span>':'')+(shelterB>0?' &bull; <span style="color:#7fbf5a;font-weight:700">-'+Math.round(shelterB*100)+'% fenced</span>':'')+(trellisB>0?' &bull; <span style="color:#d696c4;font-weight:700">+'+trellisB+' trellis</span>':'')+'</div></div></div>';
+        out += '<div class="item-top"><div class="item-icon">'+(fdef?fdef.icon:'')+'</div><div><div class="item-name">'+DIGGING_NAMES[fc.tier]+' Field</div><div class="item-meta">Grows up to '+TIER_NAMES[fc.tier]+' &bull; ('+fc.x+','+fc.y+')'+growTag+fieldYieldTagsHtml(scope, key, fc.x, fc.y)+'</div></div></div>';
         // Per-plot state used to enable/disable the four action buttons below (Sow / Fertilize / Harvest / Cancel).
         var empty = isPlotEmpty(plot);
         var cd = null, remaining = 0, ready = false, canFert = false, hasCrop = false;
@@ -48325,7 +48339,7 @@
       getBuildingTierData:getBuildingTierData, buildingItem:buildingItem, buildingKeyOf:buildingKeyOf, buildingGateOk:buildingGateOk,
       craftBuilding:craftBuilding, estatePlaceBuilding:estatePlaceBuilding, estateUpgradeBuilding:estateUpgradeBuilding, estateRemoveBuilding:estateRemoveBuilding,
       placeableBuildingsFor:placeableBuildingsFor, cellHasBuilding:cellHasBuilding, aqueductRange:aqueductRange, sunTerracePenaltyCut:sunTerracePenaltyCut,
-      apiaryIntervalMs:apiaryIntervalMs, apiaryYieldBonusAt:apiaryYieldBonusAt, sunTerraceCutAt:sunTerraceCutAt, estateCellWatersFields:estateCellWatersFields,
+      apiaryIntervalMs:apiaryIntervalMs, apiaryYieldBonusAt:apiaryYieldBonusAt, fieldYieldTagsHtml:fieldYieldTagsHtml, sunTerraceCutAt:sunTerraceCutAt, estateCellWatersFields:estateCellWatersFields,
       getMasonryRecipe:getMasonryRecipe, getMasonryRecipesByType:getMasonryRecipesByType, ESTATE_BORDER_TYPE_LABEL:ESTATE_BORDER_TYPE_LABEL,
       borderTypeOf:borderTypeOf, borderBuildMs:borderBuildMs,
       ESTATE_BORDER_MS_PER_TIER:ESTATE_BORDER_MS_PER_TIER, ESTATE_BORDER_TYPE_TIME_MULT:ESTATE_BORDER_TYPE_TIME_MULT,

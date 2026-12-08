@@ -1650,6 +1650,27 @@
   });
 
   // ---- APIARY: honey on a per-hive clock, bounded, plus the crop aura ----------------------------
+  suite('farming tab: the Field card lists every flat source the harvest pays, the Apiary included', function(){
+    // The Apiary's +1 was paid by harvestPlot from v0.0.90.0 and never shown on the Field card, which listed
+    // totem / waterside / fenced / trellis only. A player with hives beside every Field read the tab as the
+    // hive doing nothing (Masdus, 2026-12-08). The card and the harvest now share one source list.
+    var s = FF._state, sv = s.estate;
+    try {
+      var mk = function(){ return { type:'dirt', height:10, owned:true, obstacle:null, buildingId:null, workshopId:null, cottageId:null, totemId:null, fieldTier:null, paveTileId:null }; };
+      var g = []; for(var x=0;x<3;x++){ g[x]=[]; for(var y=0;y<3;y++) g[x][y]=mk(); }
+      s.estate = { grid:g, edgesX:[], edgesY:[], expansionsPurchased:0, job:null, queue:[] };
+      g[1][1].fieldTier = 5;
+      eq(FF.fieldYieldTagsHtml('personal','1,1',1,1), '', 'a Field with nothing around it shows no bonus tag');
+      g[0][0].type = 'paved'; g[0][0].paveTileId = 'paving_t5'; g[0][0].buildingId = 'apiary_t0';
+      eq(FF.apiaryYieldBonusAt('personal','1,1'), 1, 'a diagonal Apiary pays the Field +1');
+      var tags = FF.fieldYieldTagsHtml('personal','1,1',1,1);
+      ok(tags.indexOf('+1 apiary') !== -1, 'and the Field card says so: ' + tags);
+      g[2][2].type = 'paved'; g[2][2].paveTileId = 'paving_t5'; g[2][2].buildingId = 'apiary_t20';
+      ok(FF.fieldYieldTagsHtml('personal','1,1',1,1).indexOf('+1 apiary') !== -1 && FF.fieldYieldTagsHtml('personal','1,1',1,1).indexOf('+2 apiary') === -1, 'two hives in range still read +1 (they do not stack)');
+      g[0][0].buildingId = null; g[2][2].buildingId = null;
+      eq(FF.fieldYieldTagsHtml('personal','1,1',1,1).indexOf('apiary'), -1, 'with the hives gone the tag goes too');
+    } finally { s.estate = sv; }
+  });
   suite('estate buildings: the Apiary banks honey and feeds nearby Fields', function(){
     var s = FF._state, savedGrid = s.estate.grid, savedInv = s.inventory, savedXp = s.xp.beekeeping, savedEarned = s.itemEarnedTotal;
     var g = [];
